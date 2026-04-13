@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>uh.moddinghub</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: sans-serif; background: #0f0f0f; color: #f0f0f0; min-height: 100vh; display: flex; flex-direction: column; }
+    .screen { display: none; flex: 1; align-items: center; justify-content: center; padding: 2rem 1rem; }
+    .screen.active { display: flex; flex-direction: column; }
+    .card { background: #1a1a1a; border: 1px solid #2e2e2e; border-radius: 12px; padding: 2rem; width: 100%; max-width: 420px; margin: auto; }
+    .brand { font-size: 13px; font-weight: 600; letter-spacing: 0.08em; color: #888; text-transform: uppercase; margin-bottom: 1.5rem; }
+    .brand span { color: #fff; }
+    h2 { font-size: 20px; font-weight: 600; margin-bottom: 0.4rem; color: #f0f0f0; }
+    p.sub { font-size: 14px; color: #888; margin-bottom: 1.5rem; }
+    input[type="text"], input[type="password"] { width: 100%; padding: 10px 14px; background: #111; border: 1px solid #2e2e2e; border-radius: 8px; color: #f0f0f0; font-size: 14px; margin-bottom: 1rem; outline: none; transition: border-color 0.15s; }
+    input:focus { border-color: #555; }
+    button.primary { width: 100%; padding: 10px; background: #f0f0f0; color: #0f0f0f; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: opacity 0.15s; }
+    button.primary:hover { opacity: 0.85; }
+    .error { font-size: 13px; color: #e05c5c; margin-bottom: 1rem; display: none; }
+    .auth-screen { text-align: center; }
+    .spinner { width: 32px; height: 32px; border: 2.5px solid #2e2e2e; border-top-color: #f0f0f0; border-radius: 50%; animation: spin 0.7s linear infinite; margin: 0 auto 1.2rem; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .auth-screen h2 { font-size: 18px; margin-bottom: 0.4rem; }
+    .auth-screen p { font-size: 14px; color: #888; }
+    .dashboard { flex-direction: column; align-items: stretch; padding: 0; }
+    .topbar { background: #141414; border-bottom: 1px solid #2e2e2e; padding: 0 1.5rem; display: flex; align-items: center; justify-content: space-between; height: 52px; }
+    .topbar-brand { font-size: 15px; font-weight: 600; color: #f0f0f0; }
+    .topbar-brand span { color: #888; font-weight: 400; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .auth-badge { font-size: 12px; background: #1a2e1a; color: #5cb85c; border: 1px solid #2e4a2e; padding: 3px 10px; border-radius: 99px; }
+    .admin-badge { font-size: 12px; background: #2a1f3a; color: #a87de8; border: 1px solid #4a3a6a; padding: 3px 10px; border-radius: 99px; cursor: pointer; }
+    .tabs { display: flex; border-bottom: 1px solid #2e2e2e; padding: 0 1.5rem; background: #141414; }
+    .tab { padding: 12px 20px; font-size: 14px; color: #888; cursor: pointer; border-bottom: 2px solid transparent; background: none; border-left: none; border-right: none; border-top: none; transition: color 0.15s; }
+    .tab.active { color: #f0f0f0; border-bottom: 2px solid #f0f0f0; font-weight: 500; }
+    .tab:hover:not(.active) { color: #ccc; }
+    .tab-body { padding: 1.5rem; max-width: 700px; margin: 0 auto; width: 100%; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .welcome { font-size: 22px; font-weight: 600; margin-bottom: 0.4rem; }
+    .welcome-sub { font-size: 14px; color: #888; margin-bottom: 1.5rem; }
+    .stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+    .stat { background: #1a1a1a; border: 1px solid #2e2e2e; border-radius: 10px; padding: 14px 16px; }
+    .stat-label { font-size: 12px; color: #666; margin-bottom: 4px; }
+    .stat-value { font-size: 20px; font-weight: 600; color: #f0f0f0; }
+    .stat-value.green { color: #5cb85c; font-size: 15px; }
+    .mods-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+    .mods-title { font-size: 16px; font-weight: 500; }
+    .add-btn { padding: 7px 14px; background: #f0f0f0; color: #0f0f0f; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; transition: opacity 0.15s; }
+    .add-btn:hover { opacity: 0.85; }
+    .add-form { background: #1a1a1a; border: 1px solid #2e2e2e; border-radius: 10px; padding: 14px; margin-bottom: 1rem; display: none; }
+    .add-form.open { display: block; }
+    .add-form input { margin-bottom: 8px; }
+    .form-row { display: flex; gap: 8px; }
+    .form-row button { flex: 1; padding: 8px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; }
+    .btn-confirm { background: #f0f0f0; color: #0f0f0f; }
+    .btn-cancel { background: #2e2e2e; color: #f0f0f0; }
+    .mod-card { background: #1a1a1a; border: 1px solid #2e2e2e; border-radius: 10px; padding: 12px 16px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .mod-info { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+    .mod-name { font-size: 14px; font-weight: 500; color: #f0f0f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mod-meta { font-size: 12px; color: #666; }
+    .mod-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .mod-tag { font-size: 12px; padding: 3px 10px; border-radius: 99px; background: #1a2e1a; color: #5cb85c; border: 1px solid #2e4a2e; }
+    .del-btn { background: none; border: none; color: #555; font-size: 18px; cursor: pointer; padding: 2px 6px; border-radius: 4px; transition: color 0.15s; line-height: 1; }
+    .del-btn:hover { color: #e05c5c; }
+    .empty-state { text-align: center; padding: 2.5rem 1rem; color: #555; font-size: 14px; border: 1px dashed #2e2e2e; border-radius: 10px; }
+    .admin-login-overlay { display: none; min-height: 300px; background: rgba(0,0,0,0.7); align-items: center; justify-content: center; border-radius: 12px; margin-bottom: 1rem; }
+    .admin-login-overlay.open { display: flex; }
+    footer { text-align: center; padding: 1rem; font-size: 12px; color: #444; border-top: 1px solid #1e1e1e; margin-top: auto; }
+    .readonly-notice { font-size: 13px; color: #666; padding: 10px 14px; background: #1a1a1a; border: 1px solid #2e2e2e; border-radius: 8px; margin-bottom: 1rem; }
+  </style>
+</head>
+<body>
+
+  <div id="key-screen" class="screen active">
+    <div class="card">
+      <div class="brand">uh.<span>moddinghub</span></div>
+      <h2>Access required</h2>
+      <p class="sub">Enter your key to continue.</p>
+      <input type="text" id="key-input" placeholder="Enter your key..." />
+      <div class="error" id="key-error">Invalid key. Please try again.</div>
+      <button class="primary" onclick="submitKey()">Submit key</button>
+    </div>
+  </div>
+
+  <div id="auth-screen" class="screen">
+    <div class="card auth-screen">
+      <div class="spinner"></div>
+      <h2>Authenticating...</h2>
+      <p>Verifying your key, please wait.</p>
+    </div>
+  </div>
+
+  <div id="dashboard-screen" class="screen dashboard">
+    <div class="topbar">
+      <div class="topbar-brand">uh.<span>moddinghub</span></div>
+      <div class="topbar-right">
+        <div class="auth-badge">Authenticated</div>
+        <div class="admin-badge" id="admin-btn" onclick="toggleAdminLogin()" title="Admin login">Admin</div>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('home', this)">Home</button>
+      <button class="tab" onclick="switchTab('mods', this)">Mods</button>
+    </div>
+    <div class="tab-body">
+
+      <div id="tab-home" class="tab-content active">
+        <div class="welcome">Welcome back.</div>
+        <div class="welcome-sub">Logged in via sky re's system.</div>
+        <div class="stat-grid">
+          <div class="stat"><div class="stat-label">Status</div><div class="stat-value green">Active</div></div>
+          <div class="stat"><div class="stat-label">Access level</div><div class="stat-value" id="access-level" style="font-size:15px;">Viewer</div></div>
+          <div class="stat"><div class="stat-label">Mods added</div><div class="stat-value" id="mod-count">0</div></div>
+          <div class="stat"><div class="stat-label">Version</div><div class="stat-value" style="font-size:15px;">1.0.0</div></div>
+        </div>
+      </div>
+
+      <div id="tab-mods" class="tab-content">
+        <div class="mods-header">
+          <span class="mods-title">APK mods</span>
+          <button class="add-btn" id="add-mod-btn" onclick="toggleForm()" style="display:none;">+ Add mod</button>
+        </div>
+
+        <div class="admin-login-overlay" id="admin-overlay">
+          <div class="card" style="max-width:320px;">
+            <h2 style="font-size:16px; margin-bottom:0.4rem;">Admin login</h2>
+            <p class="sub" style="margin-bottom:1rem;">Enter your admin password.</p>
+            <input type="password" id="admin-pass-input" placeholder="Admin password..." />
+            <div class="error" id="admin-error">Wrong password.</div>
+            <div class="form-row">
+              <button class="btn-confirm" style="padding:10px;" onclick="submitAdmin()">Login</button>
+              <button class="btn-cancel" style="padding:10px;" onclick="toggleAdminLogin()">Cancel</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="readonly-notice" id="readonly-notice">You are viewing as a guest. Only the admin can add or remove mods.</div>
+
+        <div class="add-form" id="add-form">
+          <input type="text" id="mod-name-input" placeholder="App name (e.g. Spotify)" />
+          <input type="text" id="mod-version-input" placeholder="Version (e.g. v8.9.12)" />
+          <input type="text" id="mod-desc-input" placeholder="What's modded (e.g. Premium unlocked)" />
+          <div class="form-row">
+            <button class="btn-confirm" onclick="addMod()">Add</button>
+            <button class="btn-cancel" onclick="toggleForm()">Cancel</button>
+          </div>
+        </div>
+
+        <div id="mod-list"></div>
+      </div>
+
+    </div>
+    <footer>uh.moddinghub &mdash; sky re's system</footer>
+  </div>
+
+  <script>
+    const VALID_KEY = "sky re's system";
+    const ADMIN_PASSWORD = "changeme123";
+    let mods = JSON.parse(localStorage.getItem('uh_mods') || '[]');
+    let isAdmin = false;
+
+    function submitKey() {
+      const val = document.getElementById('key-input').value.trim();
+      const err = document.getElementById('key-error');
+      if (val !== VALID_KEY) { err.style.display = 'block'; return; }
+      err.style.display = 'none';
+      showScreen('auth-screen');
+      setTimeout(() => { showScreen('dashboard-screen'); renderMods(); }, 2000);
+    }
+
+    document.getElementById('key-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') submitKey();
+    });
+
+    document.getElementById('admin-pass-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') submitAdmin();
+    });
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + name).classList.add('active');
+    }
+
+    function toggleAdminLogin() {
+      if (isAdmin) { logoutAdmin(); return; }
+      const overlay = document.getElementById('admin-overlay');
+      overlay.classList.toggle('open');
+      if (overlay.classList.contains('open')) document.getElementById('admin-pass-input').focus();
+    }
+
+    function submitAdmin() {
+      const pass = document.getElementById('admin-pass-input').value;
+      const err = document.getElementById('admin-error');
+      if (pass !== ADMIN_PASSWORD) { err.style.display = 'block'; return; }
+      err.style.display = 'none';
+      isAdmin = true;
+      document.getElementById('admin-overlay').classList.remove('open');
+      document.getElementById('admin-pass-input').value = '';
+      document.getElementById('admin-btn').textContent = 'Admin: on';
+      document.getElementById('admin-btn').style.background = '#2a1f3a';
+      document.getElementById('add-mod-btn').style.display = 'inline-block';
+      document.getElementById('readonly-notice').style.display = 'none';
+      document.getElementById('access-level').textContent = 'Admin';
+      renderMods();
+    }
+
+    function logoutAdmin() {
+      isAdmin = false;
+      document.getElementById('admin-btn').textContent = 'Admin';
+      document.getElementById('add-mod-btn').style.display = 'none';
+      document.getElementById('add-form').classList.remove('open');
+      document.getElementById('readonly-notice').style.display = 'block';
+      document.getElementById('access-level').textContent = 'Viewer';
+      renderMods();
+    }
+
+    function toggleForm() {
+      const form = document.getElementById('add-form');
+      form.classList.toggle('open');
+      if (form.classList.contains('open')) document.getElementById('mod-name-input').focus();
+    }
+
+    function addMod() {
+      if (!isAdmin) return;
+      const name = document.getElementById('mod-name-input').value.trim();
+      const version = document.getElementById('mod-version-input').value.trim();
+      const desc = document.getElementById('mod-desc-input').value.trim();
+      if (!name) return;
+      mods.push({ name, version: version || 'v1.0', desc: desc || '', id: Date.now() });
+      saveMods();
+      renderMods();
+      document.getElementById('mod-name-input').value = '';
+      document.getElementById('mod-version-input').value = '';
+      document.getElementById('mod-desc-input').value = '';
+      document.getElementById('add-form').classList.remove('open');
+    }
+
+    function deleteMod(id) {
+      if (!isAdmin) return;
+      mods = mods.filter(m => m.id !== id);
+      saveMods();
+      renderMods();
+    }
+
+    function saveMods() {
+      localStorage.setItem('uh_mods', JSON.stringify(mods));
+      document.getElementById('mod-count').textContent = mods.length;
+    }
+
+    function renderMods() {
+      const list = document.getElementById('mod-list');
+      document.getElementById('mod-count').textContent = mods.length;
+      if (mods.length === 0) {
+        list.innerHTML = '<div class="empty-state">No mods yet.' + (isAdmin ? ' Click "+ Add mod" to add your first APK mod.' : '') + '</div>';
+        return;
+      }
+      list.innerHTML = mods.map(m => `
+        <div class="mod-card">
+          <div class="mod-info">
+            <span class="mod-name">${m.name}</span>
+            <span class="mod-meta">${m.version}${m.desc ? ' &mdash; ' + m.desc : ''}</span>
+          </div>
+          <div class="mod-right">
+            <span class="mod-tag">Active</span>
+            ${isAdmin ? `<button class="del-btn" onclick="deleteMod(${m.id})" title="Remove">&times;</button>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+  </script>
+</body>
+</html>
